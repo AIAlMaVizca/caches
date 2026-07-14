@@ -1,0 +1,129 @@
+# ─── Global ──────────────────────────────────────────────────────────────
+# Domain used for all ingress hosts (e.g., "cache.almavizca.xyz")
+domain: ""
+
+# Ingress class (defaults to traefik)
+ingressClassName: traefik
+
+# Whether to enable TLS via cert-manager
+tls:
+  enabled: true
+  clusterIssuer: ""
+
+# Common labels applied to all resources
+commonLabels: {}
+
+# ─── Service Configuration ──────────────────────────────────────────────
+# Each cache service can be independently enabled/configured.
+# The .svc names follow: "<release>-<chart>-<service>"
+
+apt:
+  enabled: true
+  image:
+    repository: sameersbn/apt-cacher-ng
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 3142
+    type: ClusterIP
+    annotations: {}
+
+  ingress:
+    enabled: true
+    host: ""     # defaults to "apt.<domain>"
+    annotations: {}
+
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: ""
+    existingClaim: ""
+    accessMode: ReadWriteOnce
+
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+
+pip:
+  enabled: true
+  image:
+    repository: krahser/pip-cache
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 3141
+    type: ClusterIP
+    annotations: {}
+
+  ingress:
+    enabled: true
+    host: ""     # defaults to "pip.<domain>"
+    annotations: {}
+
+  persistence:
+    enabled: true
+    size: 10Gi
+    storageClass: ""
+    existingClaim: ""
+    accessMode: ReadWriteOnce
+
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+
+npm:
+  enabled: true
+  image:
+    repository: folha/npm-proxy-cache
+    tag: ""
+    pullPolicy: IfNotPresent
+
+  service:
+    port: 8080
+    type: ClusterIP
+    annotations: {}
+
+  ingress:
+    enabled: true
+    host: ""     # defaults to "npm.<domain>"
+    annotations: {}
+
+  # npm cache is ephemeral by default — no PVC
+  persistence:
+    enabled: false
+    size: 5Gi
+    storageClass: ""
+    existingClaim: ""
+    accessMode: ReadWriteOnce
+
+  resources: {}
+  nodeSelector: {}
+  tolerations: []
+
+# ─── Config Overrides ───────────────────────────────────────────────────
+# The generated ConfigMap holds the proxy configuration files that tell
+# apt/pip/npm clients where to find the cache services.
+# By default the targets are the in-cluster service DNS names.
+# Override .host to point at an external cache server instead.
+
+config:
+  apt:
+    # Proxy URL template. {{ .host }}:{{ .port }} resolves to the service
+    # DNS name unless overridden below.
+    host: ""
+    port: 3142
+    # Extra apt config lines (e.g., "Acquire::HTTPS::Proxy \"false\";")
+    extraLines:
+      - 'Acquire::HTTPS::Proxy "false";'
+
+  pip:
+    host: ""
+    port: 3141
+    extraLines: []
+
+  npm:
+    host: ""
+    port: 8080
+    strictSsl: false

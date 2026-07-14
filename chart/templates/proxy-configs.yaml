@@ -1,0 +1,48 @@
+{{- $namespace := .Release.Namespace }}
+{{- $aptSvc := printf "%s-apt.%s.svc.cluster.local" (include "caches.fullname" .) $namespace }}
+{{- $pipSvc := printf "%s-pip.%s.svc.cluster.local" (include "caches.fullname" .) $namespace }}
+{{- $npmSvc := printf "%s-npm.%s.svc.cluster.local" (include "caches.fullname" .) $namespace }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "caches.fullname" . }}-proxy-configs
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+data:
+  {{- if .Values.config.apt }}
+  # ── apt: /etc/apt/apt.conf.d/01proxy ──
+  01proxy: |
+    {{- $aptHost := .Values.config.apt.host | default $aptSvc }}
+    {{- $aptPort := .Values.config.apt.port | default 3142 }}
+    Acquire::http::Proxy "http://{{ $aptHost }}:{{ $aptPort }}";
+    {{- range .Values.config.apt.extraLines }}
+    {{ . }}
+    {{- end }}
+  {{- end }}
+
+  {{- if .Values.config.pip }}
+  # ── pip: /root/.pip/pip.conf ──
+  pip.conf: |
+    [global]
+    timeout = 180
+    {{- $pipHost := .Values.config.pip.host | default $pipSvc }}
+    {{- $pipPort := .Values.config.pip.port | default 3141 }}
+    index-url = http://{{ $pipHost }}:{{ $pipPort }}/root/pypi/+simple/
+    trusted-host = {{ $pipHost }}
+    {{- range .Values.config.pip.extraLines }}
+    {{ . }}
+    {{- end }}
+
+    [search]
+    index = http://{{ $pipHost }}:{{ $pipPort }}/root/pypi/
+  {{- end }}
+
+  {{- if .Values.config.npm }}
+  # ── npm: .npmrc ──
+  npmrc: |
+    {{- $npmHost := .Values.config.npm.host | default $npmSvc }}
+    {{- $npmPort := .Values.config.npm.port | default 8080 }}
+    proxy=http://{{ $npmHost }}:{{ $npmPort }}/
+    https-proxy=http://{{ $npmHost }}:{{ $npmPort }}/
+    strict-ssl={{ .Values.config.npm.strictSsl | default false }}
+  {{- end }}

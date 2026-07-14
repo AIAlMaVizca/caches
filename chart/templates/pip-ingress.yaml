@@ -1,0 +1,35 @@
+{{- if and .Values.pip.enabled .Values.pip.ingress.enabled .Values.domain }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "caches.fullname" . }}-pip
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pip
+  annotations:
+    {{- if .Values.tls.enabled }}
+    traefik.ingress.kubernetes.io/router.entrypoints: {{ .Values.global.traefikEntrypoint | default "websecure" }}
+    traefik.ingress.kubernetes.io/router.tls: "true"
+    cert-manager.io/cluster-issuer: {{ .Values.tls.clusterIssuer | quote }}
+    {{- end }}
+    {{- with .Values.pip.ingress.annotations }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  ingressClassName: {{ .Values.ingressClassName }}
+  rules:
+    - host: {{ .Values.pip.ingress.host | default (printf "pip.%s" .Values.domain) }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "caches.fullname" . }}-pip
+                port:
+                  number: {{ .Values.pip.service.port }}
+  {{- if .Values.tls.enabled }}
+  tls:
+    - hosts:
+        - {{ .Values.pip.ingress.host | default (printf "pip.%s" .Values.domain) }}
+      secretName: {{ include "caches.fullname" . }}-pip-tls
+  {{- end }}
+{{- end }}

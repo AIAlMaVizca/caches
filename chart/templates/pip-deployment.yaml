@@ -1,0 +1,44 @@
+{{- if .Values.pip.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "caches.fullname" . }}-pip
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: pip
+    {{- with .Values.commonLabels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "caches.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: pip
+  template:
+    metadata:
+      labels:
+        {{- include "caches.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: pip
+    spec:
+      {{- with .Values.pip.nodeSelector }}nodeSelector: {{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.pip.tolerations }}tolerations: {{ toYaml . | nindent 8 }}{{ end }}
+      containers:
+        - name: pip-cache
+          image: "{{ .Values.pip.image.repository }}:{{ .Values.pip.image.tag | default "latest" }}"
+          imagePullPolicy: {{ .Values.pip.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.pip.service.port }}
+              name: http
+              protocol: TCP
+          {{- with .Values.pip.resources }}resources: {{ toYaml . | nindent 12 }}{{ end }}
+          volumeMounts:
+            - name: cache
+              mountPath: /data
+      volumes:
+        - name: cache
+        {{- if .Values.pip.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "caches.fullname" . }}-pip
+        {{- else }}
+          emptyDir: {}
+        {{- end }}
+{{- end }}

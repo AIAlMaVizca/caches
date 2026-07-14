@@ -1,0 +1,20 @@
+{{- if .Values.apt.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "caches.fullname" . }}-apt
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: apt
+    {{- with .Values.apt.service.annotations }}annotations: {{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  type: {{ .Values.apt.service.type }}
+  ports:
+    - port: {{ .Values.apt.service.port }}
+      targetPort: {{ .Values.apt.service.port }}
+      protocol: TCP
+      name: http
+  selector:
+    {{- include "caches.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: apt
+{{- end }}

@@ -1,0 +1,13 @@
+apiVersion: v2
+name: caches
+description: Package cache services for apt, pip, and npm — reduces network traffic for the cluster
+type: application
+version: 0.1.0
+appVersion: "1.0"
+keywords:
+  - cache
+  - apt-cacher-ng
+  - pip
+  - npm
+  - proxy
+home: https://gitlab.com/inthependiente/caches

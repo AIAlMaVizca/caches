@@ -1,0 +1,18 @@
+{{- if and .Values.apt.enabled .Values.apt.persistence.enabled (not .Values.apt.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "caches.fullname" . }}-apt
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: apt
+spec:
+  accessModes:
+    - {{ .Values.apt.persistence.accessMode }}
+  {{- if .Values.apt.persistence.storageClass }}
+  storageClassName: {{ .Values.apt.persistence.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.apt.persistence.size }}
+{{- end }}

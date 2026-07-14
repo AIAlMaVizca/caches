@@ -1,0 +1,18 @@
+{{- if and .Values.npm.enabled .Values.npm.persistence.enabled (not .Values.npm.persistence.existingClaim) }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "caches.fullname" . }}-npm
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: npm
+spec:
+  accessModes:
+    - {{ .Values.npm.persistence.accessMode }}
+  {{- if .Values.npm.persistence.storageClass }}
+  storageClassName: {{ .Values.npm.persistence.storageClass }}
+  {{- end }}
+  resources:
+    requests:
+      storage: {{ .Values.npm.persistence.size }}
+{{- end }}

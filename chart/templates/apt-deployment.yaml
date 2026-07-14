@@ -1,0 +1,48 @@
+{{- if .Values.apt.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "caches.fullname" . }}-apt
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: apt
+    {{- with .Values.commonLabels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "caches.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: apt
+  template:
+    metadata:
+      labels:
+        {{- include "caches.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: apt
+    spec:
+      {{- with .Values.apt.nodeSelector }}nodeSelector: {{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.apt.tolerations }}tolerations: {{ toYaml . | nindent 8 }}{{ end }}
+      containers:
+        - name: apt-cacher-ng
+          image: "{{ .Values.apt.image.repository }}:{{ .Values.apt.image.tag | default "latest" }}"
+          imagePullPolicy: {{ .Values.apt.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.apt.service.port }}
+              name: http
+              protocol: TCP
+          {{- with .Values.apt.resources }}resources: {{ toYaml . | nindent 12 }}{{ end }}
+          volumeMounts:
+            - name: cache
+              mountPath: /var/cache/apt-cacher-ng
+            - name: config
+              mountPath: /etc/apt-cacher-ng
+      volumes:
+        - name: cache
+        {{- if .Values.apt.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "caches.fullname" . }}-apt
+        {{- else }}
+          emptyDir: {}
+        {{- end }}
+        - name: config
+          emptyDir: {}
+{{- end }}

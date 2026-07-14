@@ -1,0 +1,47 @@
+{{- if .Values.npm.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "caches.fullname" . }}-npm
+  labels:
+    {{- include "caches.labels" . | nindent 4 }}
+    app.kubernetes.io/component: npm
+    {{- with .Values.commonLabels }}{{ toYaml . | nindent 4 }}{{ end }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      {{- include "caches.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: npm
+  template:
+    metadata:
+      labels:
+        {{- include "caches.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: npm
+    spec:
+      {{- with .Values.npm.nodeSelector }}nodeSelector: {{ toYaml . | nindent 8 }}{{ end }}
+      {{- with .Values.npm.tolerations }}tolerations: {{ toYaml . | nindent 8 }}{{ end }}
+      containers:
+        - name: npm-cache
+          image: "{{ .Values.npm.image.repository }}:{{ .Values.npm.image.tag | default "latest" }}"
+          imagePullPolicy: {{ .Values.npm.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.npm.service.port }}
+              name: http
+              protocol: TCP
+          env:
+            - name: NPM_REGISTRY
+              value: {{ .Values.npm.upstream | default "https://registry.npmjs.org" | quote }}
+          {{- with .Values.npm.resources }}resources: {{ toYaml . | nindent 12 }}{{ end }}
+          volumeMounts:
+            - name: cache
+              mountPath: /cache
+      volumes:
+        - name: cache
+        {{- if .Values.npm.persistence.enabled }}
+          persistentVolumeClaim:
+            claimName: {{ include "caches.fullname" . }}-npm
+        {{- else }}
+          emptyDir: {}
+        {{- end }}
+{{- end }}
